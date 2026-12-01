@@ -12,6 +12,10 @@ import { AddIcon } from "@chakra-ui/icons";
 import DisabledWithTooltip from "./DisabledWithTooltip";
 import { getAccessDeniedReason } from "../services/permissions";
 
+// Copied from the parent NPD Register row by the server — shown read-only, not process steps
+const IDENTITY_KEYS = ["ENQ NO", "PART", "FROM"];
+const isIdentityKey = (key) => IDENTITY_KEYS.includes(String(key || "").trim().toUpperCase());
+
 const ProtoCompo = ({
   nested,
   rows,
@@ -39,6 +43,28 @@ const ProtoCompo = ({
       border="1px solid"
       borderColor="gray.100"
     >
+      {/* Which enquiry this checklist belongs to (from NPD Register, read-only) */}
+      {rows && rows.length > 0 && rows[0].some((c) => isIdentityKey(c.key)) && (
+        <Flex gap={3} mb={4} flexWrap="wrap">
+          {IDENTITY_KEYS.map((key) => {
+            const cell = rows[0].find((c) => String(c.key).trim().toUpperCase() === key);
+            if (!cell) return null;
+            return (
+              <Tooltip key={key} label="From the NPD Register row — edit it there" hasArrow>
+                <Box bg="white" border="1px solid" borderColor="gray.200" borderRadius="lg" px={4} py={2} minW="140px">
+                  <Text fontSize="10px" fontWeight="800" color="gray.500" letterSpacing="wider">
+                    {key}
+                  </Text>
+                  <Text fontSize="sm" fontWeight="600" color="gray.800">
+                    {cell.value || "—"}
+                  </Text>
+                </Box>
+              </Tooltip>
+            );
+          })}
+        </Flex>
+      )}
+
       {/* Header Row */}
       <Box 
         display="grid" 
@@ -91,7 +117,11 @@ const ProtoCompo = ({
           {rows.map((row, rowIdx) => (
             <React.Fragment key={rowIdx}>
               {row.map((cell, colIdx) => {
-                const slNo = rowIdx * row.length + colIdx + 1;
+                // Identity columns are shown above, not as steps; colIdx stays the real index for saving
+                if (isIdentityKey(cell.key)) return null;
+                const stepKeys = row.filter((c) => !isIdentityKey(c.key));
+                const slNo =
+                  rowIdx * stepKeys.length + stepKeys.findIndex((c) => c === cell) + 1;
                 const { badgeColor, textColor, dotColor } = getStatusStyle(cell.value);
 
                 return (

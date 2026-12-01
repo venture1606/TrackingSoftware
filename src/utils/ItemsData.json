@@ -443,6 +443,11 @@
     ],
     "QA/R/011A": [
       "CERTIFICATE NAME"
+    ],
+    "DD/R/012": [
+      "ENQ NO",
+      "PART",
+      "FROM"
     ]
   },
   "ProcessSelectOptions": {
