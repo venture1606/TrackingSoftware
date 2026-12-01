@@ -8,35 +8,51 @@ import ItemsData from "./ItemsData.json";
  * Audits, Certificate Renewal …) cannot become a dropdown everywhere. ItemsData.ProcessSelectOptions
  * lists dropdowns that apply to ONE process only:
  *
- *   "ProcessSelectOptions": { "MR/R/005A": { "DEPARTMENT": "@DepartmentsListName" } }
+ *   "ProcessSelectOptions": {
+ *     "MR/R/005A": { "DEPARTMENT": "@DepartmentsListName" },
+ *     "MR/R/002":  { "MACHINE NAME": { "source": "@select:__MACHINE_NAMES", "others": true } }
+ *   }
  *
- * A value is either an array of options, or "@<ItemsData key>" to reuse a list from ItemsData
- * (e.g. the sidebar's DepartmentsListName, so the dropdown always matches the sidebar).
+ * A value is one of:
+ *  - an array of options                       (fixed list, no "Others")
+ *  - "@<ItemsData key>"                         (fixed list from ItemsData, no "Others")
+ *  - { source, others }                         source is any of the above, or "@select:<key>" to
+ *                                               use a live list from the server (/search), e.g.
+ *                                               "__MACHINE_NAMES"; others: true keeps "Others"
  */
-const resolveOptions = (spec) => {
+const resolveOptions = (spec, baseOptions = []) => {
   if (Array.isArray(spec)) return spec;
+  if (typeof spec === "string" && spec.startsWith("@select:")) {
+    const key = spec.slice("@select:".length).trim().toLowerCase();
+    const entry = (baseOptions || []).find((o) => String(o.key || "").trim().toLowerCase() === key);
+    return Array.isArray(entry?.value) ? entry.value : [];
+  }
   if (typeof spec === "string" && spec.startsWith("@")) {
     const list = ItemsData[spec.slice(1)];
     return Array.isArray(list) ? list : [];
   }
+  if (spec && typeof spec === "object") return resolveOptions(spec.source, baseOptions);
   return [];
 };
 
+const allowsOthers = (spec) => !!(spec && typeof spec === "object" && !Array.isArray(spec) && spec.others);
+
+const scopedSpecs = (processId) =>
+  Object.entries((processId && ItemsData.ProcessSelectOptions?.[processId]) || {});
+
 /** The process's own dropdowns as SelectOptionsArray entries ([{ key, value: [...] }]). */
-export const getProcessSelectOptions = (processId) => {
-  const scoped = (processId && ItemsData.ProcessSelectOptions?.[processId]) || {};
-  return Object.entries(scoped).map(([key, spec]) => ({
+export const getProcessSelectOptions = (processId, baseOptions = []) =>
+  scopedSpecs(processId).map(([key, spec]) => ({
     key,
-    value: [...resolveOptions(spec)],
+    value: [...resolveOptions(spec, baseOptions)],
   }));
-};
 
 /**
  * Returns SelectOptionsArray with this process's own dropdowns first (lookups use .find(),
  * so the first entry for a key wins) and any global entry for the same key removed.
  */
 export const withProcessSelectOptions = (baseOptions = [], processId) => {
-  const scoped = getProcessSelectOptions(processId);
+  const scoped = getProcessSelectOptions(processId, baseOptions);
   if (!scoped.length) return baseOptions;
   const scopedKeys = new Set(scoped.map((o) => o.key.trim().toLowerCase()));
   return [
@@ -45,8 +61,31 @@ export const withProcessSelectOptions = (baseOptions = [], processId) => {
   ];
 };
 
-/** True when `key` is a dropdown defined only for this process — those lists are fixed, so no "Others". */
-export const isProcessSelectField = (processId, key) =>
-  getProcessSelectOptions(processId).some(
-    (o) => o.key.trim().toLowerCase() === String(key || "").trim().toLowerCase(),
-  );
+/**
+ * Where a value typed with "Others" should be remembered in the global SelectOptionsArray:
+ *  - process dropdown with an "@select:<key>" source → that source key (e.g. "__MACHINE_NAMES")
+ *  - other process dropdowns (fixed lists)            → null (don't store)
+ *  - ordinary global dropdown                         → the column name itself (unchanged behaviour)
+ * Storing a process dropdown under its column name would create a global dropdown and leak it
+ * into other processes that have a column with the same name.
+ */
+export const optionStoreKey = (processId, key) => {
+  const k = String(key || "").trim().toLowerCase();
+  const hit = scopedSpecs(processId).find(([name]) => name.trim().toLowerCase() === k);
+  if (!hit) return key;
+  const spec = hit[1];
+  const source = spec && typeof spec === "object" && !Array.isArray(spec) ? spec.source : spec;
+  return typeof source === "string" && source.startsWith("@select:")
+    ? source.slice("@select:".length).trim()
+    : null;
+};
+
+/**
+ * True when `key` is a FIXED-list dropdown defined only for this process — those hide "Others".
+ * Process dropdowns declared with { others: true } (e.g. Production Report machines) keep it.
+ */
+export const isProcessSelectField = (processId, key) => {
+  const k = String(key || "").trim().toLowerCase();
+  const hit = scopedSpecs(processId).find(([name]) => name.trim().toLowerCase() === k);
+  return !!hit && !allowsOthers(hit[1]);
+};

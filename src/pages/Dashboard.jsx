@@ -317,7 +317,11 @@ function Dashboard() {
     return data.map((row) => {
       let formatted = {};
       Object.entries(mapping).forEach(([uiKey, backendKey]) => {
-        const item = row.items?.find((i) => i.key === backendKey);
+        // backendKey may list alternatives (first column found wins), e.g. renamed headers
+        const keys = Array.isArray(backendKey) ? backendKey : [backendKey];
+        const item = keys
+          .map((k) => row.items?.find((i) => i.key === k))
+          .find(Boolean);
         formatted[uiKey] = item ? item.value : "-";
       });
       return formatted;
@@ -627,7 +631,8 @@ function Dashboard() {
                   data={formatProcessTableData(productionPlan.pendingDetails, {
                     planNo: "PLAN NO",
                     date: "DATE",
-                    customerName: "CUSTOMER NAME",
+                    // Production Plan uses CUSTOMER-NAME (older rows: CUSTOMER NAME)
+                    customerName: ["CUSTOMER-NAME", "CUSTOMER NAME"],
                     partNo: "PART-NO",
                     partName: "PART-NAME",
                     planQty: "PLAN QTY",

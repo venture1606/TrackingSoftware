@@ -121,7 +121,8 @@ function FormDialog({
           groupItem,
           formDataFormat,
           field.key,
-          defaultOptions
+          defaultOptions,
+          processId,
         );
       });
     }
@@ -138,14 +139,15 @@ function FormDialog({
             groupItem,
             formDataFormat,
             field.key,
-            defaultOptions
+            defaultOptions,
+            processId,
           );
         }
       });
     }
 
     setDynamicOptions(newDynamicOptions);
-  }, [SelectArray, FormArray, groupItem, SelectOptionsArray]);
+  }, [SelectArray, FormArray, groupItem, SelectOptionsArray, processId]);
 
   // Reset and initialize on initialData change
   useEffect(() => {
@@ -191,7 +193,7 @@ function FormDialog({
     }
 
     // Autofill Logic
-    const autoFillData = findAutoFillData(groupItem, field, value);
+    const autoFillData = findAutoFillData(groupItem, field, value, processId);
     if (autoFillData) {
       Object.keys(autoFillData).forEach((autoKey) => {
         if (autoKey === field) return;
@@ -215,7 +217,7 @@ function FormDialog({
     const newSelectValues = { ...selectValues, [field]: value };
 
     // Autofill Logic
-    const autoFillData = findAutoFillData(groupItem, field, value);
+    const autoFillData = findAutoFillData(groupItem, field, value, processId);
     if (autoFillData) {
       const newFormValues = { ...formValues };
       Object.keys(autoFillData).forEach((autoKey) => {

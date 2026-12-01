@@ -24,10 +24,13 @@ import {
   IconButton,
   Flex,
   Text,
+  Box,
+  Tooltip,
 } from "@chakra-ui/react";
-import { EditIcon, DeleteIcon, AttachmentIcon } from "@chakra-ui/icons";
+import { EditIcon, DeleteIcon, AttachmentIcon, WarningTwoIcon } from "@chakra-ui/icons";
 import { VariableSizeList as List } from "react-window";
 import TruncatedText from "./TruncatedText";
+import { getCellHighlight } from "../utils/cellHighlights";
 import { useDispatch, useSelector } from "react-redux";
 import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
@@ -740,9 +743,36 @@ function FormPage({
                         }
                       />
                     </div>
-                  ) : (
-                    <TruncatedText text={displayValue} wrap={!isDateField} />
-                  )}
+                  ) : (() => {
+                    // Rule-based warning (e.g. Production Report OEE > 100, ACTUAL > PLAN)
+                    const highlight = getCellHighlight(process?.processId, cell.key, row);
+                    if (!highlight) {
+                      return <TruncatedText text={displayValue} wrap={!isDateField} />;
+                    }
+                    return (
+                      <Tooltip label={highlight.message} hasArrow placement="top">
+                        <Box
+                          as="span"
+                          display="inline-flex"
+                          alignItems="center"
+                          gap={1}
+                          px={2}
+                          py={0.5}
+                          borderRadius="md"
+                          bg="red.50"
+                          border="1px solid"
+                          borderColor="red.300"
+                          color="red.600"
+                          fontWeight="bold"
+                          cursor="help"
+                          aria-label={highlight.message}
+                        >
+                          <WarningTwoIcon boxSize={3} />
+                          <TruncatedText text={displayValue} wrap={!isDateField} />
+                        </Box>
+                      </Tooltip>
+                    );
+                  })()}
                 </div>
               );
             })}

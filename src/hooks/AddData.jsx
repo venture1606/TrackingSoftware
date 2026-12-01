@@ -1,5 +1,9 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
-import { withProcessSelectOptions, isProcessSelectField } from "../utils/processSelectOptions";
+import {
+  withProcessSelectOptions,
+  isProcessSelectField,
+  optionStoreKey,
+} from "../utils/processSelectOptions";
 import {
   sanitizeNumberInput,
   numberInputProps,
@@ -173,7 +177,8 @@ function AddData({
           groupItem,
           currentFormData,
           field.key,
-          defaultOptions
+          defaultOptions,
+          processId,
         );
         return { ...field, options: newOptions };
       }
@@ -325,7 +330,7 @@ function AddData({
       }
 
       // Autofill Logic
-      const autoFillData = findAutoFillData(groupItem, key, val);
+      const autoFillData = findAutoFillData(groupItem, key, val, processId);
       if (autoFillData) {
         Object.keys(autoFillData).forEach((autoKey) => {
           if (autoKey === key) return; // Skip the key that triggered autofill
@@ -739,12 +744,16 @@ function AddData({
                             setFormData([...newData]);
 
                             // ✅ 3️⃣ Optionally update global Redux SelectOptionsArray
-                            dispatch(
-                              updateSelectOptions({
-                                key: field.key,
-                                value: updatedOptions,
-                              })
-                            );
+                            // Process dropdowns store it under their own source list (see optionStoreKey)
+                            const storeKey = optionStoreKey(processId, field.key);
+                            if (storeKey) {
+                              dispatch(
+                                updateSelectOptions({
+                                  key: storeKey,
+                                  value: updatedOptions,
+                                })
+                              );
+                            }
                           }
                         }}
                       />

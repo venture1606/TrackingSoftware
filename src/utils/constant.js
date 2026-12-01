@@ -1,4 +1,15 @@
-export const groupItemsHelper = (key) => {
+import ItemsData from "./ItemsData.json";
+
+/**
+ * Autofill / narrowing groups for ONE process (ItemsData.ProcessGroups), checked before the global
+ * mapping below — e.g. Production Report's PART NO ↔ PART NAME must not change Products' PART NO.
+ */
+const processGroupFor = (key, processId) =>
+  (processId && ItemsData.ProcessGroups?.[processId]?.[key]) || "";
+
+export const groupItemsHelper = (key, processId = null) => {
+  const scoped = processGroupFor(key, processId);
+  if (scoped) return scoped;
   switch (key) {
     case "PART-NO":
     case "PART-NAME":
@@ -19,8 +30,8 @@ export const groupItemsHelper = (key) => {
   }
 };
 
-export const findAutoFillData = (groupItem, key, value) => {
-  const listName = groupItemsHelper(key);
+export const findAutoFillData = (groupItem, key, value, processId = null) => {
+  const listName = groupItemsHelper(key, processId);
   if (!listName || !groupItem || !groupItem[listName]) return null;
 
   const list = groupItem[listName];
@@ -30,6 +41,15 @@ export const findAutoFillData = (groupItem, key, value) => {
   if (!searchValue) return null;
 
   const flattenedList = list.flat();
+
+  // Process groups (e.g. one PART NO used with several PART NAMEs): fill the other fields only
+  // when exactly one pair matches — otherwise the narrowed dropdown lets the user choose.
+  if (processGroupFor(key, processId)) {
+    const matches = flattenedList.filter(
+      (item) => item?.[key]?.toString().trim().toLowerCase() === searchValue,
+    );
+    return matches.length === 1 ? matches[0] : null;
+  }
 
   for (const item of flattenedList) {
     const itemValue = item?.[key]?.toString().trim().toLowerCase();
@@ -48,8 +68,9 @@ export const getFilteredOptions = (
   formData,
   targetKey,
   defaultOptions = [],
+  processId = null,
 ) => {
-  const listName = groupItemsHelper(targetKey);
+  const listName = groupItemsHelper(targetKey, processId);
   if (!listName || !groupItem || !groupItem[listName]) return defaultOptions;
 
   const list = groupItem[listName];
@@ -59,7 +80,7 @@ export const getFilteredOptions = (
   const relatedFields = formData.filter(
     (f) =>
       f.key !== targetKey &&
-      groupItemsHelper(f.key) === listName &&
+      groupItemsHelper(f.key, processId) === listName &&
       f.value &&
       f.value !== "" &&
       f.value !== "others",

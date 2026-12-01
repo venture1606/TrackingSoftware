@@ -448,6 +448,9 @@
       "ENQ NO",
       "PART",
       "FROM"
+    ],
+    "MR/R/001": [
+      "PLAN NO"
     ]
   },
   "ProcessSelectOptions": {
@@ -477,7 +480,56 @@
     },
     "HR/R/002": {
       "DEPARTMENT": "@HrDepartments"
+    },
+    "MR/R/002": {
+      "MACHINE NAME": {
+        "source": "@select:__MACHINE_NAMES",
+        "others": true
+      },
+      "PART NO": {
+        "source": "@select:__REPORT_PART_NO",
+        "others": true
+      },
+      "PART NAME": {
+        "source": "@select:__REPORT_PART_NAME",
+        "others": true
+      },
+      "OPERATED BY": {
+        "source": "@select:__ACTIVE_EMPLOYEES",
+        "others": true
+      },
+      "INCHARGE": {
+        "source": "@select:__ACTIVE_EMPLOYEES",
+        "others": true
+      }
     }
+  },
+  "ProcessGroups": {
+    "MR/R/002": {
+      "PART NO": "groupOfReportParts",
+      "PART NAME": "groupOfReportParts"
+    }
+  },
+  "AutoNumberFields": {
+    "MR/R/001": {
+      "PLAN NO": "Auto-generated on save (PLN…)"
+    }
+  },
+  "ProcessCellHighlights": {
+    "MR/R/002": [
+      {
+        "field": "OEE",
+        "op": ">",
+        "value": 100,
+        "message": "OEE above 100% is not possible — check PLAN, ACTUAL and CYCLE TIME"
+      },
+      {
+        "field": "ACTUAL",
+        "op": ">field",
+        "value": "PLAN",
+        "message": "ACTUAL is more than PLAN"
+      }
+    ]
   },
   "ShownArray": [
     "ITEM CODE",

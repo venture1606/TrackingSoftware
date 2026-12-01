@@ -103,6 +103,8 @@ export const useSearchSelectOptions = () => {
           groupOfItemList: data.groupOfItemList,
           groupOfVendorList: data.groupOfVendorList,
           groupOfCustomerList: data.groupOfCustomerList,
+          // Production Report PART NO ↔ PART NAME pairs (ItemsData.ProcessGroups["MR/R/002"])
+          groupOfReportParts: data.groupOfReportParts || [],
         }),
       );
 

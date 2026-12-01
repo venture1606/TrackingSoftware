@@ -887,7 +887,8 @@ export const MAIN_INFO = {
       { name: "Badge number", how: "Total PLAN QTY of the pending plans listed." },
     ],
     columns: [
-      { name: "PLAN NO / DATE / CUSTOMER NAME / PART-NO / PART-NAME / PLAN QTY", from: "Production Plan · same columns" },
+      { name: "PLAN NO / DATE / PART-NO / PART-NAME / PLAN QTY", from: "Production Plan · same columns" },
+      { name: "CUSTOMER NAME", from: "Production Plan · CUSTOMER-NAME" },
     ],
     dateFilter: ALL_DATES,
   },

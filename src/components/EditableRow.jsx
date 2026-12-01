@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { withProcessSelectOptions, isProcessSelectField } from "../utils/processSelectOptions";
+import {
+  withProcessSelectOptions,
+  isProcessSelectField,
+  optionStoreKey,
+} from "../utils/processSelectOptions";
 import {
   sanitizeNumberInput,
   numberInputProps,
@@ -169,6 +173,7 @@ const EditableRow = ({
           currentFormData,
           field.key,
           defaultOptions,
+          processId,
         ) || [];
         // Always keep the row's current value selectable — otherwise the <select> shows blank
         // when filtering (or an old value) leaves it out of the list
@@ -349,7 +354,7 @@ const EditableRow = ({
       }
 
       // Autofill
-      const autoFillData = findAutoFillData(groupItem, key, val);
+      const autoFillData = findAutoFillData(groupItem, key, val, processId);
       if (autoFillData) {
         Object.keys(autoFillData).forEach((autoKey) => {
           if (autoKey === key) return;
@@ -496,7 +501,11 @@ const EditableRow = ({
                 isReadOnly
                 bg="gray.50"
                 variant="filled"
-                placeholder={field.key}
+                // Server-issued numbers (e.g. Production Plan PLAN NO) say so while still empty
+                placeholder={
+                  ItemsData.AutoNumberFields?.[processId]?.[field.key] || field.key
+                }
+                title={ItemsData.AutoNumberFields?.[processId]?.[field.key] || undefined}
                 sx={controlSx}
               />
             ) : field.process === "multiSelect" ? (
@@ -616,12 +625,17 @@ const EditableRow = ({
                         delete newData[idx].otherValue;
                         setFormData(newData);
 
-                        dispatch(
-                          updateSelectOptions({
-                            key: field.key,
-                            value: [...(field.options || []), customVal],
-                          }),
-                        );
+                        // Remember the new value — process dropdowns store it under their own
+                        // source list so it never becomes a global dropdown for this column name
+                        const storeKey = optionStoreKey(processId, field.key);
+                        if (storeKey) {
+                          dispatch(
+                            updateSelectOptions({
+                              key: storeKey,
+                              value: [...(field.options || []), customVal],
+                            }),
+                          );
+                        }
                       }
                     }}
                     bg="white"
