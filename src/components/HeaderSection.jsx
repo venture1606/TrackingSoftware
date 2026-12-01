@@ -3,10 +3,10 @@ import {
   Box,
   Flex,
   Heading,
-  Text,
   Icon,
 } from '@chakra-ui/react';
-import { CopyIcon } from '@chakra-ui/icons'; 
+import { CopyIcon } from '@chakra-ui/icons';
+import TruncatedText from './TruncatedText';
 
 const HeaderSection = ({ title, description, children }) => {
   return (
@@ -27,10 +27,11 @@ const HeaderSection = ({ title, description, children }) => {
         gap={{ base: 3, md: 4 }}
       >
         {/* Left Side: Title & Description with compact width */}
-        <Box 
-          flexShrink={0} 
-          maxW={{ base: "100%", md: "230px", lg: "260px" }}
-          minW={0}
+        <Box
+          flex={{ base: "1 1 auto", md: "0 1 auto" }}
+          w={{ base: "100%", md: "auto" }}
+          maxW={{ base: "100%", md: "320px", lg: "380px", xl: "460px" }}
+          minW={{ base: 0, md: "200px" }}
         >
           <Flex alignItems="center" gap={2.5}>
             <Box 
@@ -45,21 +46,21 @@ const HeaderSection = ({ title, description, children }) => {
             >
               <Icon as={CopyIcon} boxSize={4} />
             </Box>
-            <Box minW={0}>
-              <Heading 
-                as="h1" 
-                size="md" 
-                color="gray.800" 
-                noOfLines={1} 
+            <Box minW={0} flex="1">
+              {/* Full name on hover whenever it doesn't fit */}
+              <Heading
+                as="h1"
+                size="md"
+                color="gray.800"
                 fontSize={{ base: "md", md: "lg" }}
                 fontWeight="bold"
+                lineHeight="short"
+                minW={0}
               >
-                {title}
+                <TruncatedText text={title} fit />
               </Heading>
               {description && (
-                <Text color="gray.500" fontSize="xs" mt={0.5} noOfLines={1}>
-                  {description}
-                </Text>
+                <TruncatedText text={description} fit color="gray.500" fontSize="xs" mt={0.5} />
               )}
             </Box>
           </Flex>
