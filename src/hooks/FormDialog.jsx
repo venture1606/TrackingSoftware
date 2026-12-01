@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import { fileAcceptFor, isPdfFile, fileLabel } from "../utils/attachments";
 import { withProcessSelectOptions } from "../utils/processSelectOptions";
 import {
   Button,
@@ -594,7 +595,7 @@ function FormDialog({
                          <input 
                            type="file" 
                            id={`file-upload-dialog-${index}`}
-                           accept="image/*"
+                           accept={fileAcceptFor(field.key)}
                            style={{ display: "none" }}
                            disabled={noEditableFields.includes(field.key)}
                            onChange={(e) => {
@@ -636,6 +637,13 @@ function FormDialog({
                             return previewUrl ? (
                               <Flex direction="column" align="center" gap={2} width="100%">
                                 <Box border="1px solid" borderColor="gray.100" p={1} borderRadius="lg" bg="white">
+                                  {isPdfFile(formValues[field.key]) ? (
+                                  <span
+                      style={{ display: "inline-block", padding: "2px 6px", fontSize: "11px", fontWeight: 600, color: "#c53030", background: "#fff5f5", border: "1px solid #feb2b2", borderRadius: "4px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      title={fileLabel(formValues[field.key])}
+                    >
+                      PDF · {fileLabel(formValues[field.key])}
+                    </span>) : (
                                   <img
                                     src={previewUrl}
                                     alt="Preview"
@@ -646,6 +654,7 @@ function FormDialog({
                                       borderRadius: "8px",
                                     }}
                                   />
+                                  )}
                                 </Box>
                                 {!noEditableFields.includes(field.key) && (
                                   <Button

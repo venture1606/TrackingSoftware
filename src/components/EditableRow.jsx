@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { fileAcceptFor, isPdfFile, fileLabel } from "../utils/attachments";
 import {
   withProcessSelectOptions,
   isProcessSelectField,
@@ -689,7 +690,7 @@ const EditableRow = ({
               <Stack spacing={1} align="center" width="100%" minW={0}>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={fileAcceptFor(field.key)}
                   style={{ display: "none" }}
                   id={`file-upload-${idx}`}
                   onChange={(e) => {
@@ -728,12 +729,20 @@ const EditableRow = ({
                     borderRadius="md"
                     bg="white"
                   >
+                    {isPdfFile(field.value) ? (
+                    <span
+                      style={{ display: "inline-block", padding: "2px 6px", fontSize: "11px", fontWeight: 600, color: "#c53030", background: "#fff5f5", border: "1px solid #feb2b2", borderRadius: "4px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      title={fileLabel(field.value)}
+                    >
+                      PDF · {fileLabel(field.value)}
+                    </span>) : (
                     <img
                       src={field.value.previewUrl}
                       alt="prev"
                       width="48"
                       style={{ borderRadius: "4px" }}
                     />
+                    )}
                   </Box>
                 )}
               </Stack>

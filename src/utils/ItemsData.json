@@ -392,7 +392,16 @@
     "SERVICE REPORT",
     "FILE UPLOAD",
     "T-REPORT",
-    "MASTER PIECE UPLOAD"
+    "MASTER PIECE UPLOAD",
+    "REPORT ATTACHMENT"
+  ],
+  "AttachmentFields": [
+    "REPORT ATTACHMENT",
+    "FILE UPLOAD",
+    "SERVICE REPORT",
+    "T-REPORT",
+    "ACTION REPORT",
+    "CERTIFICATE"
   ],
   "DateFieldsArray": [
     "CALIBRATION DONE DATE",
@@ -461,6 +470,13 @@
       "PART NO",
       "PART NAME",
       "PROGRAM NO"
+    ],
+    "MR/R/003B": [
+      "MACHINE NAME",
+      "PART NO",
+      "PART NAME",
+      "SHIFT",
+      "OPERATED BY"
     ]
   },
   "ProcessSelectOptions": {
@@ -509,6 +525,16 @@
         "others": true
       },
       "INCHARGE": {
+        "source": "@select:__ACTIVE_EMPLOYEES",
+        "others": true
+      }
+    },
+    "MR/R/003": {
+      "MACHINE NAME": {
+        "source": "@select:__MACHINE_NAMES",
+        "others": true
+      },
+      "OPERATED BY": {
         "source": "@select:__ACTIVE_EMPLOYEES",
         "others": true
       }
