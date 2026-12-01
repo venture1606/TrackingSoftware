@@ -490,6 +490,7 @@ function SubProcess({ isOpen, onClose, data, loading, isView = false }) {
       rows={rows}
       nested={nested}
       isView={isView}
+      parentRowItems={parentRowItems}
       handleEditClick={handleEditClick}
       showAddData={showAddData}
       setShowAddData={setShowAddData}

@@ -451,6 +451,16 @@
     ],
     "MR/R/001": [
       "PLAN NO"
+    ],
+    "MR/R/002B": [
+      "DATE",
+      "SHIFT",
+      "START TIME",
+      "END TIME",
+      "MACHINE NAME",
+      "PART NO",
+      "PART NAME",
+      "PROGRAM NO"
     ]
   },
   "ProcessSelectOptions": {

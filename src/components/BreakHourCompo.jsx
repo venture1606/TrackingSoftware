@@ -13,11 +13,63 @@ import { EditIcon, AddIcon } from "@chakra-ui/icons";
 import AddData from "../hooks/AddData";
 import DisabledWithTooltip from "./DisabledWithTooltip";
 import { getAccessDeniedReason } from "../services/permissions";
+import { formatEpochDate } from "../utils/dateUtils";
+
+// Copied from the Production Report row by the server (read-only) — shown as a strip, not as break minutes
+const REPORT_KEYS = [
+  "DATE",
+  "SHIFT",
+  "START TIME",
+  "END TIME",
+  "MACHINE NAME",
+  "PART NO",
+  "PART NAME",
+  "PROGRAM NO",
+];
+const isReportKey = (key) => REPORT_KEYS.includes(String(key || "").trim().toUpperCase());
+const showReportValue = (key, value) => {
+  if (value === undefined || value === null || String(value).trim() === "") return "-";
+  return key === "DATE" ? formatEpochDate(value) : String(value);
+};
+// Epoch → YYYY-MM-DD for the date input in the Add dialog
+const toDateInput = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return value;
+  const d = new Date(n);
+  const pad = (x) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+const ReportStrip = ({ values }) => (
+  <Flex px={6} pt={5} gap={3} wrap="wrap">
+    {REPORT_KEYS.map((key) => (
+      <Box
+        key={key}
+        flex="1 1 120px"
+        px={3}
+        py={2}
+        bg="blue.50"
+        border="1px solid"
+        borderColor="blue.100"
+        borderRadius="lg"
+        title="From the Production Report — edit it there"
+      >
+        <Text fontSize="2xs" fontWeight="extrabold" color="blue.500" textTransform="uppercase" letterSpacing="wider">
+          {key}
+        </Text>
+        <Text fontSize="sm" fontWeight="bold" color="gray.700">
+          {showReportValue(key, values[key])}
+        </Text>
+      </Box>
+    ))}
+  </Flex>
+);
 
 const BreakHourCompo = ({
   rows,
   nested,
   isView,
+  parentRowItems = [],
   handleEditClick,
   showAddData,
   setShowAddData,
@@ -53,6 +105,14 @@ const BreakHourCompo = ({
         <Stack spacing={6}>
           {rows.map((row, rowIdx) => {
             const breakName = row.find((f) => f.key === "BREAK NAME")?.value;
+            // Report values: from the row (after script:up) or, if missing, the parent report row
+            const reportValues = Object.fromEntries(
+              REPORT_KEYS.map((key) => {
+                const own = row.find((f) => String(f.key).trim().toUpperCase() === key)?.value;
+                const parent = parentRowItems.find((c) => String(c?.key).trim().toUpperCase() === key)?.value;
+                return [key, own !== undefined && own !== null && String(own).trim() !== "" ? own : parent];
+              }),
+            );
 
             return (
               <Box
@@ -109,9 +169,12 @@ const BreakHourCompo = ({
                   </DisabledWithTooltip>
                 </Flex>
 
-                {/* Grid Section for fields */}
+                {/* Which Production Report this entry belongs to (read-only) */}
+                <ReportStrip values={reportValues} />
+
+                {/* Grid Section for fields (break minutes) */}
                 <Flex p={6} wrap="wrap" gap={6}>
-                  {row.map((field, idx) => (
+                  {row.filter((field) => !isReportKey(field.key)).map((field, idx) => (
                     <Box
                       key={idx}
                       flex="1"
@@ -171,6 +234,14 @@ const BreakHourCompo = ({
           isOpen={showAddData}
           onClose={() => setShowAddData(false)}
           onSave={handleAddDataSave}
+          processId={nested?.processId || null}
+          // Report columns are locked (ItemsData.ProcessLockedFields) and shown pre-filled
+          initialValues={Object.fromEntries(
+            REPORT_KEYS.map((key) => {
+              const v = parentRowItems.find((c) => String(c?.key).trim().toUpperCase() === key)?.value;
+              return [key, key === "DATE" ? toDateInput(v) : v ?? ""];
+            }),
+          )}
         />
       )}
     </Box>
