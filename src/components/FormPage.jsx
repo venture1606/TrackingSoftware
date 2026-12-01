@@ -489,6 +489,20 @@ function FormPage({
     deleteMutation.isPending ||
     addMutation.isPending;
 
+  // react-window renders its child as a component type. Row is re-created whenever its deps
+  // change (several change on every render), and a new component type remounts every row —
+  // an open edit row then mounted empty, shrank, was re-measured, re-rendered and remounted
+  // again (the "blinking"). VirtualRow keeps one stable type and calls the latest Row instead;
+  // passing Row as itemData makes the list re-render its rows when Row changes.
+  const rowRendererRef = useRef(null);
+  const VirtualRow = useMemo(
+    () =>
+      function VirtualRow(props) {
+        return rowRendererRef.current ? rowRendererRef.current(props) : null;
+      },
+    [],
+  );
+
   const gridTemplateColumns = useMemo(
     () =>
       getHeaderBasedGridTemplate(process?.header || [], {
@@ -809,6 +823,8 @@ function FormPage({
       processScopedDateFields,
     ],
   );
+  // Latest renderer for the stable VirtualRow component (see above)
+  rowRendererRef.current = Row;
 
   return (
     <div
@@ -927,10 +943,11 @@ function FormPage({
                 })()}
                 itemCount={rows.length}
                 itemSize={getItemSize}
+                itemData={Row}
                 width="100%"
                 style={{ overflowX: "hidden" }}
               >
-                {Row}
+                {VirtualRow}
               </List>
             ) : null}
           </div>

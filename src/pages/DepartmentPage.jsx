@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, Suspense } from "react";
+import React, { useEffect, useState, useMemo, useRef, Suspense } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import {
@@ -361,20 +361,31 @@ function DepartmentPageContent({
       );
       return response.data.data;
     },
+    // Don't silently re-download the table when the browser tab regains focus — that swapped
+    // the rows under an open inline edit. Save / Refresh / switching process still reload it.
+    refetchOnWindowFocus: false,
   });
 
   const handleRefresh = () => {
     refetchProcess();
   };
 
+  // Clear the table only when switching to another process; a refresh of the same process swaps
+  // the data in place (clearing it first made the whole table — and an open edit row — blink).
+  const lastLoadedProcessId = useRef(null);
   useEffect(() => {
-    dispatch(setMainTableData(null));
+    const switched = lastLoadedProcessId.current !== selectedProcessId;
+    lastLoadedProcessId.current = selectedProcessId;
+    if (switched) dispatch(setMainTableData(null));
+    // Fresh data is never merged (same as before)
     setIsMerged(false);
     setOriginalMainTable(null);
 
     if (processDataRaw) {
       const transformed = transformProcess(processDataRaw);
       dispatch(setMainTableData(transformed));
+    } else if (!switched) {
+      dispatch(setMainTableData(null));
     }
   }, [processDataRaw, dispatch, selectedProcessId]);
 
