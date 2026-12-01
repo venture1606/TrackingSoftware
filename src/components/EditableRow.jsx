@@ -164,12 +164,22 @@ const EditableRow = ({
           (item) => item.key.toLowerCase() === field.key.toLowerCase(),
         );
         const defaultOptions = defaultMatch?.value || [];
-        const newOptions = getFilteredOptions(
+        let newOptions = getFilteredOptions(
           groupItem,
           currentFormData,
           field.key,
           defaultOptions,
-        );
+        ) || [];
+        // Always keep the row's current value selectable — otherwise the <select> shows blank
+        // when filtering (or an old value) leaves it out of the list
+        const current = typeof field.value === "string" ? field.value.trim() : "";
+        if (
+          current &&
+          current !== "others" &&
+          !newOptions.some((o) => String(o).trim().toLowerCase() === current.toLowerCase())
+        ) {
+          newOptions = [current, ...newOptions];
+        }
         return { ...field, options: newOptions };
       }
       return field;

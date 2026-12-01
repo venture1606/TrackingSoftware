@@ -71,6 +71,10 @@ import ItemsData from "../utils/ItemsData.json";
 import { setDetailingProducts } from "../redux/slices/department";
 import { PROCESS_URL } from "../config/api";
 
+
+// Tables with up to this many rows render in normal page flow (natural row heights);
+// larger tables use react-window virtualisation.
+const PLAIN_ROW_LIMIT = 40;
 const URL = PROCESS_URL;
 
 const CELL_WRAP_STYLE = {
@@ -493,8 +497,9 @@ function FormPage({
     [process?.header, showActionsColumn],
   );
 
+  // plain = render in normal page flow (small tables) instead of react-window positioning
   const Row = useCallback(
-    ({ index, style }) => {
+    ({ index, style, plain = false }) => {
       const row = rows[index];
       const rowId = rowIds[index];
       const isEditing = editingRowId === rowId;
@@ -506,6 +511,7 @@ function FormPage({
             style={{ ...style, marginBottom: "10px" }}
             setRowSize={setRowSize}
             extraPad={10}
+            plain={plain}
           >
             <EditableRow
               key={rowId}
@@ -529,6 +535,7 @@ function FormPage({
           style={{ ...style, paddingBottom: "2px" }}
           setRowSize={setRowSize}
           extraPad={2}
+          plain={plain}
         >
           <div
             style={{
@@ -889,7 +896,19 @@ function FormPage({
           </div>
 
           <div style={{ minWidth: "fit-content" }}>
-            {rows && rows.length > 0 ? (
+            {rows && rows.length > 0 && rows.length <= PLAIN_ROW_LIMIT ? (
+              // Small tables (e.g. the BOM dialog): normal flow, every row at its natural
+              // height — an inline edit row grows in place and nothing overlaps or blinks.
+              <div style={{ width: "100%" }}>
+                {/* Called as a function (not <Row/>): Row is re-created when its deps change,
+                    and as a component type that would remount rows — wiping an edit in progress. */}
+                {rows.map((_, i) => (
+                  <React.Fragment key={rowIds[i] || i}>
+                    {Row({ index: i, style: {}, plain: true })}
+                  </React.Fragment>
+                ))}
+              </div>
+            ) : rows && rows.length > 0 ? (
               <List
                 ref={listRef}
                 height={(() => {
@@ -900,9 +919,6 @@ function FormPage({
                   );
                   // Small tables (e.g. BOM modal): expand fully — parent/modal scrolls once.
                   // Large tables: keep a capped list viewport for virtualization.
-                  if (rows.length <= 40) {
-                    return Math.max(total, DEFAULT_ROW_HEIGHT);
-                  }
                   const viewportCap =
                     typeof window !== "undefined"
                       ? Math.max(400, window.innerHeight - 280)
