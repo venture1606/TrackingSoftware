@@ -477,6 +477,21 @@
       "PART NAME",
       "SHIFT",
       "OPERATED BY"
+    ],
+    "MR/R/002A": [
+      "MACHINE NAME",
+      "PART NO",
+      "PART NAME",
+      "OPT NO",
+      "PROGRAM NO"
+    ],
+    "MR/R/003A": [
+      "DATE",
+      "SHIFT",
+      "MACHINE NAME",
+      "START TIME",
+      "END TIME",
+      "OPERATED BY"
     ]
   },
   "ProcessSelectOptions": {
