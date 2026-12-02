@@ -210,80 +210,129 @@ const ALL_DATES =
   "This card always uses all records, so it has no date filter.";
 
 export const MANUFACTURING_INFO = {
-  averageOEE: {
-    what: "OEE (Overall Equipment Effectiveness) shows how well your machines are used. 100% would mean making only good parts, at full speed, with no stoppages.",
-    sources: [{ process: "Production Report", id: "MR/R/002" }],
-    included: "Production Report records whose DATE falls in the selected range.",
+  // Manufacturing department dashboard (GET /process/manufacturing/dashboard → getManufacturingDepartmentDashboard)
+  oeeTrend: {
+    what: "How OEE (Overall Equipment Effectiveness) has moved over time, so you can see whether machine performance is improving or dropping.",
+    sources: [{ process: "Production Report", id: "MR/R/002", note: "OEE and DATE of each report" }],
+    included: "Production Report records whose DATE falls between From and To (leave both empty for all dates).",
+    chart: {
+      type: "Line chart",
+      x: "Date, month or year (choose Date wise / Month wise / Year wise).",
+      y: "Average OEE % of all production reports in that day / month / year.",
+      how: "Periods with no production report are skipped, so the line joins the nearest periods that have data.",
+    },
     metrics: [
       {
         name: "OEE of one production report",
-        how: "Worked out automatically when the report is saved: Availability × Performance × Quality. Performance = ACTUAL ÷ PLAN (PLAN = working minutes ÷ CYCLE TIME), Quality = (ACTUAL − REJECT) ÷ ACTUAL, Availability = time actually producing ÷ working minutes (shift time minus breaks).",
-      },
-      {
-        name: "Average OEE (badge and gauge)",
-        how: "The simple average of the OEE of every production report in the range — each report counts equally. Reports with an empty OEE are skipped.",
+        how: "Worked out automatically when the report is saved: Availability × Performance × Quality (ACTUAL vs PLAN, good parts vs rejects, time producing vs working minutes).",
       },
     ],
-    chart: { type: "Gauge", how: "The needle shows the Average OEE on a 0–100% scale." },
+    dateFilter: "Group by Date / Month / Year, and pick a From–To range on this card.",
+  },
+
+  averageOEE: {
+    what: "The overall OEE for the month or year you choose — one number for how well the machines were used.",
+    sources: [{ process: "Production Report", id: "MR/R/002" }],
+    metrics: [
+      {
+        name: "Overall percentage (gauge)",
+        how: "Simple average of the OEE of every production report dated in the chosen period — each report counts equally. Reports with an empty OEE are skipped.",
+      },
+    ],
+    chart: { type: "Gauge", how: "Shows the overall OEE on a 0–100% scale." },
     colors: [
       { label: "Green", meaning: "Above 65% — good." },
       { label: "Yellow", meaning: "Above 45% up to 65% — needs attention." },
       { label: "Red", meaning: "45% or below — poor." },
     ],
-    dateFilter: PAGE_DATE_FILTER,
-  },
-
-  oeeTrend: {
-    what: "How OEE has moved day by day, so you can see whether machine performance is improving or dropping.",
-    sources: [{ process: "Production Report", id: "MR/R/002" }],
-    included: "Production Report records whose DATE falls in the selected range.",
-    chart: {
-      type: "Area chart",
-      x: "Date of the production reports (one point per day that has reports).",
-      y: "Average OEE % of all reports on that day.",
-      how: "Days with no production report are skipped, so the line joins the nearest days that have data.",
-    },
-    dateFilter: PAGE_DATE_FILTER,
+    dateFilter: "Pick Month wise or Year wise and the month / year on this card (default: this year).",
   },
 
   rejection: {
-    what: "How much of what you produced was rejected, and how many rejected parts are still waiting for corrective action.",
+    what: "How much of what was produced was rejected in the chosen period.",
     sources: [
-      { process: "Production Report", id: "MR/R/002", note: "ACTUAL produced quantity" },
-      { process: "Rejection Report", id: "MR/R/003", note: "rejected quantity" },
-      { process: "Action Taken", id: "MR/R/003B", note: "action status of each rejection" },
+      { process: "Rejection Report", id: "MR/R/003", note: "REJECT QTY and DATE" },
+      { process: "Production Report", id: "MR/R/002", note: "ACTUAL produced quantity and DATE" },
     ],
     metrics: [
       {
-        name: "Rejection Ratio",
-        how: "Total rejected quantity ÷ total ACTUAL produced quantity × 100, for reports dated in the selected range. Example: 50 rejected out of 2,000 produced → 2.5%.",
-      },
-      {
-        name: "Action Pending",
-        how: "Total rejected QUANTITY of the rejections whose action (Action Taken) still has ACTION PLAN STATUS = OPEN. All dates are counted.",
+        name: "Rejection Rate",
+        how: "Sum of REJECT QTY in the Rejection Report ÷ sum of ACTUAL in the Production Report × 100, both for records dated in the chosen period. Example: 50 rejected out of 2,000 produced = 2.5%. \"—\" when nothing was produced in that period.",
       },
     ],
-    dateFilter: "Use the funnel icon on this card (default: the last 30 days, both days included). The range applies to Rejection Ratio only — Action Pending always shows everything still open.",
-    note: "Action Pending is a number of parts, not a number of actions.",
+    dateFilter: "Filter by a date, a month or a year on this card (default: this year).",
+  },
+
+  actionOpen: {
+    what: "How many corrective actions on rejections are still open.",
+    sources: [{ process: "Action Taken", id: "MR/R/003B", note: "ACTION PLAN STATUS" }],
+    included: "Action Taken records whose ACTION PLAN STATUS is OPEN. Records with no status yet are not counted.",
+    metrics: [{ name: "Count", how: "Number of open action plans (all dates)." }],
+    dateFilter: ALL_DATES,
   },
 
   rework: {
-    what: "How many parts are waiting to be reworked.",
-    sources: [{ process: "Rework Report", id: "MR/R/003A" }],
-    included: "Rework records with RR STATUS = OPEN.",
-    metrics: [{ name: "Rework Pending", how: "Sum of REWORK QTY of all open rework records (number of parts)." }],
+    what: "How many rework jobs are still open.",
+    sources: [{ process: "Rework Report", id: "MR/R/003A", note: "RR STATUS" }],
+    included: "Rework records whose RR STATUS is OPEN. Records with no status yet are not counted.",
+    metrics: [{ name: "Count", how: "Number of open rework records (all dates)." }],
     dateFilter: ALL_DATES,
   },
 
+  dispatch: {
+    what: "How much has been dispatched, and how dispatches move over time — for all parts or one part.",
+    sources: [{ process: "Dispatch", id: "MR/R/006", note: "QTY, PART-NO and DATE" }],
+    chart: {
+      type: "Line chart",
+      x: "Date, month or year (choose Date wise / Month wise / Year wise).",
+      y: "Total dispatched QTY in that day / month / year.",
+      how: "Pick a Part No to see only that part; leave it on All parts for everything.",
+    },
+    metrics: [{ name: "Badge number", how: "Total dispatched QTY in the From–To range (and part, if chosen)." }],
+    dateFilter: "Group by Date / Month / Year, pick a From–To range and optionally a Part No on this card.",
+  },
+
   settings: {
-    what: "How long machine setups (changeovers) take on average, and how much material is lost while setting up.",
-    sources: [{ process: "Settings", id: "MR/R/002A" }],
-    metrics: [
-      { name: "Badge number", how: "Total number of setting records." },
-      { name: "Avg Setting Time (min)", how: "Average of SETTING TIME across records that have a number." },
-      { name: "Avg Setup Loss (qty)", how: "Average of SET UP LOSS across records that have a number." },
+    what: "How the machines perform around setups and stoppages: average setting time, setup loss and break / loss minutes.",
+    sources: [
+      { process: "Settings", id: "MR/R/002A", note: "SETTING TIME and SET UP LOSS" },
+      { process: "Break Hour", id: "MR/R/002B", note: "loss minutes (TEA BREAK, FOOD, PRAYER … NPD)" },
+      { process: "Production Report", id: "MR/R/002", note: "DATE of the report each setting / break belongs to" },
     ],
-    dateFilter: ALL_DATES,
+    metrics: [
+      { name: "Average Setting Time", how: "Average of SETTING TIME (minutes) of setting records whose production report is dated in the range." },
+      { name: "Average Setup Loss", how: "Average of SET UP LOSS of those setting records." },
+      {
+        name: "Average Break Hour",
+        how: "For each Break Hour record, add up all its loss columns (TEA BREAK, FOOD, INSPECTION, PRAYER … NPD) in minutes; then average across the records in the range. The report details (DATE, SHIFT, MACHINE …) are not counted.",
+      },
+    ],
+    dateFilter: "Pick a From–To range on this card — settings and breaks are dated by their Production Report.",
+  },
+
+  planProgress: {
+    what: "How much of the planned production quantity has been dispatched.",
+    sources: [
+      { process: "Production Plan", id: "MR/R/001", note: "PLAN QTY, PLAN NO and DATE" },
+      { process: "Dispatch", id: "MR/R/006", note: "QTY dispatched against each PLAN-NO" },
+    ],
+    chart: {
+      type: "Donut chart",
+      how: "Dispatched = sum of Dispatch QTY whose PLAN-NO is one of the plans in the period. Remaining = total PLAN QTY − Dispatched (never below 0).",
+    },
+    dateFilter: "Filter plans by their DATE: a date, a month or a year (default: this year).",
+  },
+
+  planPending: {
+    what: "Production plans that are not finished yet, with the status of each stage.",
+    sources: [{ process: "Production Plan", id: "MR/R/001" }],
+    included: "Plans dated in the chosen period where any of RM, INCOMING INSPECTION, OUT PROCESS, MACHINE (machining) or ASSEMBLY is not Completed.",
+    metrics: [{ name: "Badge number", how: "Number of pending plans." }],
+    colors: [
+      { label: "Green", meaning: "Stage Completed." },
+      { label: "Amber", meaning: "Stage not completed yet (or empty)." },
+    ],
+    dateFilter: "Same filter as Production Plan vs Dispatch: a date, a month or a year (default: this year).",
   },
 };
 

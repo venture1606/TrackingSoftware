@@ -209,6 +209,15 @@ export const getHrDepartmentDashboard = async (params = {}) => {
   return response.data;
 };
 
+// Manufacturing Department dashboard — one call, each card's filter passed as its own params
+export const getManufacturingDepartmentDashboard = async (params = {}) => {
+  const response = await axios.get(`${API_URL}/manufacturing/dashboard`, {
+    ...getAuthHeaders(),
+    params,
+  });
+  return response.data;
+};
+
 // Store Department dashboard: finished-goods stock table
 export const getStoreDashboard = async () => {
   const response = await axios.get(`${API_URL}/store/dashboard`, getAuthHeaders());

@@ -17,13 +17,9 @@ import {
 } from "@chakra-ui/react";
 import {
   getDesignDashboard,
-  getOEEDashboard,
-  getProductionReport,
-  getInhouseDashboard,
   getPurchaseDepartmentDashboard,
   getSalesDashboard,
   getQualityDepartmentDashboard,
-  getSettingsDashboard,
   getStoreDashboard,
   searchStoreStock,
 } from "../services/dashboard";
@@ -32,26 +28,20 @@ import {
 import { SearchIcon } from "@chakra-ui/icons";
 import StatCard from "../components/dashboard/StatCard";
 import HrDashboard from "../components/dashboard/HrDashboard";
+import ManufacturingDashboard from "../components/dashboard/ManufacturingDashboard";
 import NoDashboardAccess from "../components/dashboard/NoDashboardAccess";
 import { groupIdForDepartment } from "../utils/dashboardCatalog";
-import AreaChart from "../components/dashboard/AreaChart";
 import DonutChart from "../components/dashboard/DonutChart";
-import GaugeChart from "../components/dashboard/GaugeChart";
 import TableChart from "../components/dashboard/TableChart";
 import LineChart from "../components/dashboard/LineChart";
 import BarChart from "../components/dashboard/BarChart";
-import DashboardCardFilter from "../components/dashboard/DashboardCardFilter";
-import { formatEpochDate, toDayRange, toInputDate, last30Days } from "../utils/dateUtils";
-import { DESIGN_INFO, SALES_INFO, MANUFACTURING_INFO, QUALITY_INFO, PURCHASE_INFO, STOCK_INFO } from "../utils/dashboardInfo";
+import { formatEpochDate, toInputDate } from "../utils/dateUtils";
+import { DESIGN_INFO, SALES_INFO, QUALITY_INFO, PURCHASE_INFO, STOCK_INFO } from "../utils/dashboardInfo";
 
 const DepartmentDashboard = ({ Content }) => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState({});
   const toast = useToast();
-
-  // PER-CARD DATE RANGES: { [cardKey]: { startDate, endDate } } ("YYYY-MM-DD").
-  // A card without an entry uses the default: the last 30 days (both days included).
-  const [cardRanges, setCardRanges] = useState({});
 
   // QUALITY FILTERS — rejection trend (month/year + period for the overall %), CI year/month
   const DEFAULT_QUALITY_FILTERS = { trendBy: "month", period: "", ciYear: "", ciMonth: "" };
@@ -191,10 +181,6 @@ const DepartmentDashboard = ({ Content }) => {
       try {
         let dashboardData = {};
 
-        // Initial load: every date-aware card starts on the default range (last 30 days)
-        const def = last30Days();
-        const { startTimestamp, endTimestamp } = toDayRange(def.startDate, def.endDate);
-
         switch (department) {
           case "design":
             const design = await getDesignDashboard();
@@ -202,13 +188,7 @@ const DepartmentDashboard = ({ Content }) => {
             break;
 
           case "manufacturing":
-            const [oee, prodReport, inhouse, settings] = await Promise.all([
-              getOEEDashboard(startTimestamp, endTimestamp),
-              getProductionReport(startTimestamp, endTimestamp),
-              getInhouseDashboard(startTimestamp, endTimestamp),
-              getSettingsDashboard(startTimestamp, endTimestamp),
-            ]);
-            dashboardData = { oee, prodReport, inhouse, settings };
+            // The Manufacturing dashboard loads its own data (with its own filters) — see ManufacturingDashboard.jsx
             break;
 
           case "quality":
@@ -267,7 +247,6 @@ const DepartmentDashboard = ({ Content }) => {
 
   useEffect(() => {
     if (Content) {
-      setCardRanges({});
       purchaseFiltersRef.current = { vendor: "", itemName: "", partNo: "", supplier: "" };
       setPurchaseFilters(purchaseFiltersRef.current);
       setStockQuery("");
@@ -276,46 +255,6 @@ const DepartmentDashboard = ({ Content }) => {
       fetchData(Content);
     }
   }, [Content, fetchData]);
-
-  // Re-fetch ONE card for its own date range (Clear → back to the last 30 days)
-  const CARD_FETCHERS = {
-    oee: [getOEEDashboard, "oee"],
-    oeeTrend: [getProductionReport, "prodReport"],
-    rejection: [getInhouseDashboard, "inhouse"],
-  };
-
-  const applyCardRange = (cardKey) => async ({ startDate, endDate }) => {
-    const custom = startDate || endDate ? { startDate, endDate } : null;
-    setCardRanges((prev) => {
-      const next = { ...prev };
-      if (custom) next[cardKey] = custom;
-      else delete next[cardKey];
-      return next;
-    });
-    const range = custom || last30Days();
-    const { startTimestamp, endTimestamp } = toDayRange(range.startDate, range.endDate);
-    const [fetcher, slot] = CARD_FETCHERS[cardKey];
-    try {
-      const res = await fetcher(startTimestamp, endTimestamp);
-      setData((prev) => ({ ...prev, [slot]: res }));
-    } catch (error) {
-      toast({
-        title: "Error applying date filter",
-        description: error.message,
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-    }
-  };
-
-  const cardFilter = (cardKey) => (
-    <DashboardCardFilter
-      onApply={applyCardRange(cardKey)}
-      value={cardRanges[cardKey]}
-      defaultLabel="the last 30 days"
-    />
-  );
 
   if (loading) {
     return (
@@ -449,172 +388,7 @@ const DepartmentDashboard = ({ Content }) => {
     );
   };
 
-  const renderManufacturingDashboard = () => (
-    <Flex wrap="wrap" gap={6}>
-      <StatCard
-        title="Average OEE"
-            info={MANUFACTURING_INFO.averageOEE} dashboardKey="manufacturing.averageOEE"
-        count={`${data.oee?.data?.averageOEE || 0}%`}
-        minWidth={{ base: "100%", md: "300px" }}
-        headerRight={cardFilter("oee")}
-      >
-        <GaugeChart
-          value={data.oee?.data?.averageOEE || 0}
-          max={100}
-          label="Overall Efficiency"
-          color={
-            data.oee?.data?.averageOEE > 65
-              ? "#38A169"
-              : data.oee?.data?.averageOEE > 45
-                ? "#ECC94B"
-                : "#E53E3E"
-          }
-        />
-      </StatCard>
-
-      <StatCard title="OEE Trend"
-            info={MANUFACTURING_INFO.oeeTrend} dashboardKey="manufacturing.oeeTrend"
-            headerRight={cardFilter("oeeTrend")} minWidth={{ base: "100%", lg: "450px" }}>
-        <AreaChart
-          data={data.prodReport?.data || []}
-          xAxisKey="date"
-          dataKey="oee"
-          height={200}
-        />
-      </StatCard>
-
-      <StatCard
-        title="Rejection"
-            info={MANUFACTURING_INFO.rejection} dashboardKey="manufacturing.rejection"
-        minWidth={{ base: "100%", md: "340px" }}
-        headerRight={cardFilter("rejection")}
-      >
-        <Flex 
-          justify="space-around" 
-          align="center" 
-          py={4} 
-          direction={{ base: "column", sm: "row" }}
-          gap={4}
-        >
-          <VStack bg="red.50" p={4} borderRadius="xl" minW="130px" spacing={1}>
-            <Text
-              fontSize="3xl"
-              fontWeight="black"
-              color="red.600"
-              lineHeight={1}
-            >
-              {data.inhouse?.data?.rejectionRatio || 0}%
-            </Text>
-            <Text
-              fontSize="11px"
-              fontWeight="bold"
-              color="red.400"
-              textTransform="uppercase"
-              textAlign="center"
-            >
-              Rejection
-              <br />
-              Ratio
-            </Text>
-          </VStack>
-          <VStack
-            bg="orange.50"
-            p={4}
-            borderRadius="xl"
-            minW="130px"
-            spacing={1}
-          >
-            <Text
-              fontSize="3xl"
-              fontWeight="black"
-              color="orange.600"
-              lineHeight={1}
-            >
-              {data.inhouse?.data?.actionPending || 0}
-            </Text>
-            <Text
-              fontSize="11px"
-              fontWeight="bold"
-              color="orange.400"
-              textTransform="uppercase"
-              textAlign="center"
-            >
-              Action
-              <br />
-              Pending
-            </Text>
-          </VStack>
-        </Flex>
-      </StatCard>
-
-      <StatCard
-        title="Rework Status"
-            info={MANUFACTURING_INFO.rework} dashboardKey="manufacturing.rework"
-        minWidth={{ base: "100%", sm: "200px" }}
-      >
-        <VStack justify="center" h="100%" py={2}>
-          <Box
-            bg="blue.50"
-            p={5}
-            borderRadius="2xl"
-            textAlign="center"
-            minW="140px"
-          >
-            <Text
-              fontSize="4xl"
-              fontWeight="black"
-              color="blue.600"
-              lineHeight={1}
-            >
-              {data.inhouse?.data?.reworkPending || 0}
-            </Text>
-            <Text
-              fontSize="xs"
-              fontWeight="bold"
-              color="blue.400"
-              mt={2}
-              textTransform="uppercase"
-            >
-              Rework Pending
-            </Text>
-          </Box>
-        </VStack>
-      </StatCard>
-      <StatCard
-        title="Settings Performance"
-            info={MANUFACTURING_INFO.settings} dashboardKey="manufacturing.settings"
-        count={data.settings?.data?.noOfSettings || 0}
-        minWidth={{ base: "100%", md: "350px" }}
-      >
-        <Flex 
-          justify="space-around" 
-          align="center" 
-          py={4} 
-          w="100%"
-          direction={{ base: "column", sm: "row" }}
-          gap={4}
-        >
-          <VStack bg="purple.50" p={4} borderRadius="xl" minW="135px" spacing={1}>
-            <Text fontSize="2xl" fontWeight="black" color="purple.600">
-              {data.settings?.data?.averageSettingTime || 0}
-            </Text>
-            <Text fontSize="10px" fontWeight="bold" color="purple.400" textTransform="uppercase" textAlign="center">
-              Avg Setting<br />Time (min)
-            </Text>
-          </VStack>
-          <VStack bg="teal.50" p={4} borderRadius="xl" minW="135px" spacing={1}>
-            <Text fontSize="2xl" fontWeight="black" color="teal.600">
-              {data.settings?.data?.avgSetupLoss || 0}
-            </Text>
-            <Text fontSize="10px" fontWeight="bold" color="teal.400" textTransform="uppercase" textAlign="center">
-              Avg Setup<br />Loss (qty)
-            </Text>
-          </VStack>
-        </Flex>
-      </StatCard>
-      
-    </Flex>
-  );
+  const renderManufacturingDashboard = () => <ManufacturingDashboard />;
 
   const renderQualityDashboard = () => {
     const q = data.quality || {};
