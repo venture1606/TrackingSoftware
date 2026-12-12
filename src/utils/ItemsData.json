@@ -393,9 +393,11 @@
     "FILE UPLOAD",
     "T-REPORT",
     "MASTER PIECE UPLOAD",
-    "REPORT ATTACHMENT"
+    "REPORT ATTACHMENT",
+    "REPORT"
   ],
   "AttachmentFields": [
+    "REPORT",
     "REPORT ATTACHMENT",
     "FILE UPLOAD",
     "SERVICE REPORT",
@@ -434,6 +436,11 @@
     "HR/R/010": [
       "FROM",
       "TO"
+    ],
+    "MN/R/003": [
+      "PLAN",
+      "ACTUAL",
+      "NEXT SCHEDULE"
     ]
   },
   "ProcessLockedFields": {
@@ -508,6 +515,12 @@
       "STATUS": [
         "OPEN",
         "CLOSE"
+      ]
+    },
+    "MN/R/003": {
+      "STATUS": [
+        "OPEN",
+        "CLOSED"
       ]
     },
     "HR/R/007": {

@@ -7,6 +7,7 @@ import {
   PURCHASE_INFO,
   STOCK_INFO,
   HR_INFO,
+  MAINTENANCE_INFO,
 } from "./dashboardInfo";
 
 /**
@@ -146,6 +147,17 @@ export const DASHBOARD_GROUPS = [
       { key: "hr.fiveS", title: "5S Score", info: HR_INFO.fiveS },
     ],
   },
+  {
+    id: "maintenance",
+    title: "Maintenance",
+    subtitle: "Department dashboard — Department › Maintenance",
+    legacyDept: "maintainance", // spelling used in user.department
+    cards: [
+      { key: "maintenance.machines", title: "No. of Machines", info: MAINTENANCE_INFO.machines },
+      { key: "maintenance.pmSchedule", title: "PM Schedule", info: MAINTENANCE_INFO.pmSchedule },
+      { key: "maintenance.kwhTrend", title: "KWH Trend", info: MAINTENANCE_INFO.kwhTrend },
+    ],
+  },
 ];
 
 export const ALL_DASHBOARD_KEYS = DASHBOARD_GROUPS.flatMap((g) => g.cards.map((c) => c.key));
@@ -156,6 +168,7 @@ export const groupIdForDepartment = (deptName) => {
   if (d === "human resources" || d === "hr") return "hr";
   if (d === "stock" || d === "store" || d === "stores") return "stores";
   if (d === "production") return "manufacturing";
+  if (d === "maintainance") return "maintenance";
   return d;
 };
 

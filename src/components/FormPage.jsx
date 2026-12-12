@@ -295,8 +295,9 @@ function FormPage({
       getHeaderBasedColumnWidths(process?.header || [], {
         // Fixed width so edit/add IconButtons fit without clipping
         extraColumns: showActionsColumn ? [100] : [],
+        dateHeaders: ItemsData.ProcessDateFields?.[process?.processId],
       }),
-    [process?.header, showActionsColumn],
+    [process?.header, process?.processId, showActionsColumn],
   );
 
   const setRowSize = useCallback((index, size) => {
@@ -510,8 +511,9 @@ function FormPage({
     () =>
       getHeaderBasedGridTemplate(process?.header || [], {
         extraColumns: showActionsColumn ? [100] : [],
+        dateHeaders: ItemsData.ProcessDateFields?.[process?.processId],
       }),
-    [process?.header, showActionsColumn],
+    [process?.header, process?.processId, showActionsColumn],
   );
 
   // plain = render in normal page flow (small tables) instead of react-window positioning

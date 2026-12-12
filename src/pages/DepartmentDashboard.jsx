@@ -29,6 +29,7 @@ import { SearchIcon } from "@chakra-ui/icons";
 import StatCard from "../components/dashboard/StatCard";
 import HrDashboard from "../components/dashboard/HrDashboard";
 import ManufacturingDashboard from "../components/dashboard/ManufacturingDashboard";
+import MaintenanceDashboard from "../components/dashboard/MaintenanceDashboard";
 import NoDashboardAccess from "../components/dashboard/NoDashboardAccess";
 import { groupIdForDepartment } from "../utils/dashboardCatalog";
 import DonutChart from "../components/dashboard/DonutChart";
@@ -625,6 +626,7 @@ const DepartmentDashboard = ({ Content }) => {
   };
 
   const renderHRDashboard = () => <HrDashboard />;
+  const renderMaintenanceDashboard = () => <MaintenanceDashboard />;
 
   const renderPurchaseDashboard = () => {
     const purchase = data.purchase || {};
@@ -1033,6 +1035,9 @@ const DepartmentDashboard = ({ Content }) => {
       case "hr":
       case "human resources":
         return renderHRDashboard();
+      case "maintenance":
+      case "maintainance":
+        return renderMaintenanceDashboard();
       case "purchase":
         return renderPurchaseDashboard();
       case "sales":

@@ -96,6 +96,7 @@ export function measureHeaderWidth(text, opts = {}) {
  *   paddingX?: number,
  *   minWidth?: number,
  *   specialMins?: Record<string, number>,
+ *   dateHeaders?: string[],
  * }} [opts]
  * @returns {number[]} pixel widths per column
  */
@@ -105,6 +106,8 @@ export function getHeaderBasedColumnWidths(headers = [], opts = {}) {
     font = DEFAULT_FONT,
     paddingX = 24,
     minWidth = 96,
+    // Date columns whose name does not say so (ItemsData.ProcessDateFields, e.g. PLAN)
+    dateHeaders = [],
     specialMins = {
       // Nested BOM mini-table needs room without inner scroll
       "DETAILING PRODUCT": 720,
@@ -122,12 +125,15 @@ export function getHeaderBasedColumnWidths(headers = [], opts = {}) {
 
   const dateMin = getDateColumnMinWidth(paddingX);
   const statusMin = getStatusChipMinWidth(paddingX);
+  const dateKeys = new Set(dateHeaders.map((d) => d.trim().toLowerCase()));
 
   const widths = (headers || []).map((h) => {
     const fromSpecial = specialMins[h];
     const floor = Math.max(
       fromSpecial ?? minWidth,
       isDateLikeHeader(h) ? dateMin : 0,
+      // Room for the date picker (dd/mm/yyyy + calendar icon) when adding / editing
+      dateKeys.has(String(h || "").trim().toLowerCase()) ? 140 : 0,
       isStatusLikeHeader(h) ? statusMin : 0,
     );
     return measureHeaderWidth(h, { font, paddingX, minWidth: floor });

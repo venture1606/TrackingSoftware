@@ -218,6 +218,15 @@ export const getManufacturingDepartmentDashboard = async (params = {}) => {
   return response.data;
 };
 
+// Maintenance Department dashboard — machines, PM schedule due, KWH trend
+export const getMaintenanceDepartmentDashboard = async (params = {}) => {
+  const response = await axios.get(`${API_URL}/maintenance/dashboard`, {
+    ...getAuthHeaders(),
+    params,
+  });
+  return response.data;
+};
+
 // Store Department dashboard: finished-goods stock table
 export const getStoreDashboard = async () => {
   const response = await axios.get(`${API_URL}/store/dashboard`, getAuthHeaders());

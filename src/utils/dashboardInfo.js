@@ -1056,3 +1056,45 @@ export const MAIN_INFO = {
     dateFilter: MAIN_FILTER("the dispatch DATE", THIS_YEAR) + " Dispatch Data and Output (Trends) share one range, because they show the same dispatch records.",
   },
 };
+
+export const MAINTENANCE_INFO = {
+  // Maintenance department dashboard (GET /process/maintenance/dashboard → getMaintenanceDepartmentDashboard)
+  machines: {
+    what: "How many machines the plant has on record.",
+    sources: [{ process: "Machine List", id: "MN/R/001", note: "MACHINE ID / MACHINE NAME" }],
+    metrics: [
+      {
+        name: "No. of machines",
+        how: "Number of Machine List records that have a MACHINE ID or MACHINE NAME. The same MACHINE ID entered twice counts once; rows with neither are skipped.",
+      },
+    ],
+    dateFilter: ALL_DATES,
+  },
+
+  pmSchedule: {
+    what: "Preventive maintenance jobs that are due now — still open and their planned date has arrived.",
+    sources: [{ process: "Preventive Maintenance", id: "MN/R/003", note: "STATUS and PLAN date" }],
+    included: "Records whose STATUS is OPEN and whose PLAN date is today or earlier. Jobs planned for a future date appear here on their PLAN date. CLOSED jobs, jobs with no STATUS and jobs with no PLAN date are not counted.",
+    metrics: [
+      { name: "PM schedule (count)", how: "Number of open preventive maintenance jobs whose PLAN date has been reached." },
+      { name: "List under the count", how: "Each due job with its machine and how many days past its PLAN date it is (0 = due today)." },
+    ],
+    dateFilter: "No filter — it always compares PLAN with today's date.",
+  },
+
+  kwhTrend: {
+    what: "How much electricity is used per day, and how that changes over time.",
+    sources: [{ process: "KWH Monitoring", id: "MN/R/005", note: "KWH/DAY and DATE" }],
+    included: "KWH Monitoring records with a DATE in the From–To range and a number in KWH/DAY.",
+    chart: {
+      type: "Line chart",
+      x: "Date, month or year (choose Date wise / Month wise / Year wise).",
+      y: "Average KWH/DAY of the records in that day / month / year.",
+      how: "Periods with no reading are skipped, so the line joins the nearest periods that have data.",
+    },
+    metrics: [
+      { name: "KWH average (badge)", how: "Simple average of KWH/DAY over every record in the From–To range. Example: 100, 120 and 90 → 103.33." },
+    ],
+    dateFilter: "Group by Date / Month / Year and pick a From–To range on this card (default: this year).",
+  },
+};
