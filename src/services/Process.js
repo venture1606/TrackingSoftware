@@ -5,6 +5,11 @@ import { setMessage } from "../redux/slices/common";
 import { setGroupItem, setSelectOptionsArray } from "../redux/slices/auth";
 import { useEffect } from "react";
 import { PROCESS_URL } from "../config/api";
+import ItemsData from "../utils/ItemsData.json";
+
+// Quotation List QL STATUS options — one list (ItemsData.SelectOptionsArray), also used by BulkDialog
+const QL_STATUS_OPTIONS =
+  (ItemsData.SelectOptionsArray || []).find((o) => o.key === "QL STATUS")?.value || [];
 
 const URL = PROCESS_URL;
 
@@ -141,10 +146,7 @@ export const useSearchSelectOptions = () => {
           key: "STATUS OF SETTINGS",
           value: ["Under Process", "Completed"],
         },
-        {
-          key: "QL STATUS",
-          value: ["WAITING FOR QUOTE", "WAITING FOR ORDER", "ORDER"],
-        },
+        { key: "QL STATUS", value: [...QL_STATUS_OPTIONS] },
         { key: "PSR STATUS", value: ["OPEN", "CLOSED"] },
         {
           key: "TRIAL STATUS",

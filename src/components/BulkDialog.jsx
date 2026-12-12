@@ -57,6 +57,9 @@ const SERIAL_FIELD_BY_PROCESS = {
 };
 
 const { DateFieldsArray = [], ProcessDateFields = {} } = ItemsData;
+// Quotation List QL STATUS options (same list as the table dropdown — ItemsData.SelectOptionsArray)
+const QL_STATUS_OPTIONS =
+  (ItemsData.SelectOptionsArray || []).find((o) => o.key === "QL STATUS")?.value || [];
 
 const isDateHeader = (key, processId) => {
   if (!key) return false;
@@ -482,11 +485,11 @@ function BulkDialog({ isOpen, onClose, processId, mongoProcessId, onSuccess }) {
           placeholder="Select"
         >
           {key === "QL STATUS" ? (
-            <>
-              <option value="WAITING FOR QUOTE">WAITING FOR QUOTE</option>
-              <option value="WAITING FOR ORDER">WAITING FOR ORDER</option>
-              <option value="ORDER">ORDER</option>
-            </>
+            QL_STATUS_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))
           ) : (
             <>
               <option value="OPEN">OPEN</option>

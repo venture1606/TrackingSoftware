@@ -320,8 +320,11 @@
     {
       "key": "QL STATUS",
       "value": [
-        "OPEN",
-        "ORDER"
+        "WAITING FOR QUOTE",
+        "WAITING FOR ORDER",
+        "ORDER",
+        "REGRET",
+        "WITHDRAW"
       ]
     },
     {
