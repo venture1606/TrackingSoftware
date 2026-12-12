@@ -37,7 +37,6 @@ function FormDialog({
   IndicationText,
   FormArray,
   SelectArray,
-  graphFormArray,
   handleSubmit,
   isOpen,
   onClose,
@@ -93,14 +92,6 @@ function FormDialog({
 
   const [formValues, setFormValues] = useState(initialData);
   const [selectValues, setSelectValues] = useState({});
-  const [graphData, setGraphData] = useState(
-    graphFormArray
-      ? graphFormArray.map((g) => ({
-          name: g.name,
-          data: g.data || [""],
-        }))
-      : []
-  );
 
   const [dynamicOptions, setDynamicOptions] = useState({});
 
@@ -256,14 +247,6 @@ function FormDialog({
     }
     setFormValues(clearedForm);
     setSelectValues(clearedSelect);
-    setGraphData(
-      graphFormArray
-        ? graphFormArray.map((g) => ({
-            name: g.name,
-            data: [""],
-          }))
-        : []
-    );
     refreshDynamicOptions(clearedForm, clearedSelect);
   };
 
@@ -287,9 +270,7 @@ function FormDialog({
   const handleSave = () => {
     let data;
 
-    if (mode === "edit-graph") {
-      data = { ...formValues, ...selectValues, graph: graphData };
-    } else if (mode === "create-graph") {
+    if (mode === "create-graph") {
       const rows = formValues.graphRows || [];
       const xValues = rows.map((r) => r.x);
       const yValues = rows.map((r) => r.y);

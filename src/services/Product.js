@@ -140,7 +140,7 @@ function Product() {
     try {
       const response = await axios.post(
         `${URL}/graph/${newData._id}`,
-        { graph: newData.graph },
+        { graph: newData.graph, graphAxis: newData.graphAxis },
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -148,15 +148,12 @@ function Product() {
         },
       );
       dispatch(setSingleProduct(response.data.data));
+      return { ok: true, data: response.data.data };
     } catch (error) {
       console.error("Error adding graph data:", error);
-      dispatch(
-        setMessage({
-          status: "error",
-          description: "Failed to add graph data.",
-          message: error.message,
-        }),
-      );
+      const message = error?.response?.data?.message || error.message;
+      dispatch(setMessage({ status: "error", description: "Graph data was not saved", message }));
+      return { ok: false, message };
     } finally {
       setLoading(false);
     }

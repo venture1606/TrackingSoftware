@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useDisclosure, Button } from '@chakra-ui/react';
@@ -9,11 +9,11 @@ import { usePermissions } from '../services/permissions';
 import { PRODUCT_SPECS, STOCK_OPTIONS, getProductImages } from '../utils/product';
 import Loading from '../hooks/Loading';
 import Graph from '../hooks/Graph';
-import FormDialog from '../hooks/FormDialog';
 import Confirmation from '../hooks/Confirmation';
 import DisabledWithTooltip from '../components/DisabledWithTooltip';
 import ProductGallery from '../components/products/ProductGallery';
 import ProductFormDialog from '../components/products/ProductFormDialog';
+import ProductGraphDialog from '../components/products/ProductGraphDialog';
 
 import '../styles/product.css';
 
@@ -26,13 +26,11 @@ function ShowProduct() {
   const product = useSelector((state) => state.product.singleProduct);
   const [fetchedId, setFetchedId] = useState(null);
 
-  const initialGraphData = useMemo(() => product || {}, [product]);
-
   const { isOpen: isDeleteOpen, onOpen: onDeleteOpen, onClose: onDeleteClose } = useDisclosure();
   const { isOpen: isEditOpen, onOpen: onEditOpen, onClose: onEditClose } = useDisclosure();
   const { isOpen: isGraphOpen, onOpen: onGraphOpen, onClose: onGraphClose } = useDisclosure();
 
-  const { handleGetSingleProduct, handleDeleteProduct, handleAddGraphData } = Product();
+  const { handleGetSingleProduct, handleDeleteProduct } = Product();
 
   useEffect(() => {
     let active = true;
@@ -66,10 +64,13 @@ function ShowProduct() {
   }
 
   const graph = product.graph || [];
-  const graphRows = Array.from({ length: graph[0]?.data?.length || 0 }, (_, i) => {
-    const row = { index: i + 1 };
-    graph.forEach((series) => {
-      row[series.name] = series.data[i];
+  const graphPoints = Math.max(0, ...graph.map((series) => series.data.length));
+  // Graphs saved before flow values were added only have numbered points
+  const flow = product.graphAxis?.data?.length ? product.graphAxis : null;
+  const graphRows = Array.from({ length: graphPoints }, (_, i) => {
+    const row = { x: flow ? flow.data[i] : i + 1 };
+    graph.forEach((series, line) => {
+      row[`line${line}`] = series.data[i];
     });
     return row;
   });
@@ -148,9 +149,10 @@ function ShowProduct() {
             <div className='ShowProductGraph'>
               <Graph
                 data={graphRows}
-                series={graph.map((series) => ({ name: series.name }))}
-                xKey='index'
-                xLabel='Data Point'
+                series={graph.map((series, line) => ({ key: `line${line}`, name: series.name }))}
+                xKey='x'
+                xType={flow ? 'number' : 'category'}
+                xLabel={flow ? flow.name : 'Data Point'}
                 yLabel='Pressure Drop'
               />
             </div>
@@ -165,15 +167,7 @@ function ShowProduct() {
         </section>
       )}
 
-      <FormDialog
-        IndicationText='Edit or Add Graph Data'
-        graphFormArray={graph}
-        initialData={initialGraphData}
-        handleSubmit={(data) => handleAddGraphData({ newData: data })}
-        isOpen={isGraphOpen}
-        onClose={onGraphClose}
-        mode='edit-graph'
-      />
+      {isGraphOpen && <ProductGraphDialog product={product} onClose={onGraphClose} />}
 
       {isEditOpen && (
         <ProductFormDialog title={`Edit ${product.name}`} product={product} onClose={onEditClose} onSaved={handleSaved} />
