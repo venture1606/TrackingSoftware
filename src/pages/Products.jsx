@@ -25,7 +25,7 @@ import CategoryCard from "../components/products/CategoryCard";
 import ManageCategoriesDialog from "../components/products/ManageCategoriesDialog";
 import CardInfo from "../components/dashboard/CardInfo";
 import DisabledWithTooltip from "../components/DisabledWithTooltip";
-import FormDialog from "../hooks/FormDialog";
+import ProductFormDialog from "../components/products/ProductFormDialog";
 
 // importing API's
 import Product from "../services/Product";
@@ -66,65 +66,17 @@ const PAGE_INFO = {
   tip: "Counts on a card include everything inside it, at every level below.",
 };
 
-const PRODUCT_FORM_FIELDS = [
-  { key: "name", label: "Name *" },
-  { key: "partNo", label: "Part No *" },
-  { key: "description", label: "Description" },
-  { key: "series", label: "Series" },
-  { key: "image", label: "Image" },
-  { key: "portSize", label: "Port Size" },
-  { key: "bodySize", label: "Body Size" },
-  { key: "material", label: "Material" },
-  { key: "standard", label: "Standard" },
-  { key: "operatingPressure", label: "Operating Pressure" },
-  { key: "pressureDrop", label: "Pressure Drop" },
-  { key: "ratedFlow", label: "Rated Flow" },
-  { key: "sealingMaterial", label: "Sealing Material" },
-  { key: "suggestedFlow", label: "Suggested Flow" },
-  { key: "temperature", label: "Temperature" },
-];
-
-const PRODUCT_SELECTS = [
-  {
-    key: "status",
-    label: "Status",
-    options: ["Waiting for order", "Order confirm", "Under progress", "Supplied to customer"],
-  },
-];
-
-const emptyProduct = (category, subCategory) => ({
-  name: "",
-  description: "",
-  partNo: "",
-  series: "",
-  image: "",
-  portSize: "",
-  bodySize: "",
-  material: "",
-  standard: "",
-  operatingPressure: "",
-  pressureDrop: "",
-  ratedFlow: "",
-  sealingMaterial: "",
-  suggestedFlow: "",
-  temperature: "",
-  status: "",
-  graphRows: [],
-  category,
-  subCategory,
-});
-
 function Products() {
   const toast = useToast();
   const products = useSelector((state) => state.product.products) || [];
-  const { handleGetAllProducts, handleCreateProduct, loading: productsLoading } = Product();
+  const { handleGetAllProducts, loading: productsLoading } = Product();
   const { isAdmin } = usePermissions();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [tree, setTree] = useState([]);
   const [treeLoading, setTreeLoading] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [productDraft, setProductDraft] = useState(null); // initial data of the open Add Product form
+  const [addOpen, setAddOpen] = useState(false);
 
   // ---- where are we? (?category=<id>&path=<subId>,<subId>) ----
   const categoryId = searchParams.get("category");
@@ -188,32 +140,10 @@ function Products() {
   const openCategory = (cat) => goTo(cat._id);
   const openSub = (node) => goTo(category._id, [...trail.map((n) => n._id), node._id]);
 
-  // ---- Add Product ----
-  const openAddProduct = () => setProductDraft(emptyProduct(category._id, current._id));
-
-  // FormDialog calls onClose() right after handleSubmit, so reopening must wait for that close
-  const reopenForm = (data) =>
-    setTimeout(() => setProductDraft({ ...emptyProduct(category._id, current._id), ...data }), 0);
-
-  const handleFormSubmit = async (data) => {
-    const payload = { ...data, category: category._id, subCategory: current._id };
-    delete payload.graphRows;
-    delete payload.xAxis;
-    delete payload.yAxis;
-    if (!String(payload.name || "").trim() || !String(payload.partNo || "").trim()) {
-      toast({ status: "warning", title: "Name and Part No are required", isClosable: true });
-      reopenForm(data);
-      return;
-    }
-    const result = await handleCreateProduct(payload);
-    if (result?.ok) {
-      setProductDraft(null);
-      handleGetAllProducts({ category: category._id, subCategory: current._id });
-      loadTree(); // refresh counts on the cards
-    } else {
-      // Reopen with what the user typed so nothing is lost (server message is shown as a toast)
-      reopenForm(data);
-    }
+  const handleProductSaved = () => {
+    setAddOpen(false);
+    handleGetAllProducts({ category: category._id, subCategory: current._id });
+    loadTree(); // refresh counts on the cards
   };
 
   const closeSettings = (changed) => {
@@ -242,7 +172,7 @@ function Products() {
               <Button
                 colorScheme="blue"
                 leftIcon={<Icon icon="mdi:plus" width="18" />}
-                onClick={openAddProduct}
+                onClick={() => setAddOpen(true)}
                 isDisabled={!isAdmin}
                 size="sm"
               >
@@ -370,16 +300,13 @@ function Products() {
       )}
 
       {/* Add Product */}
-      {productDraft && (
-        <FormDialog
-          IndicationText={`Add Product to ${heading}`}
-          FormArray={PRODUCT_FORM_FIELDS}
-          SelectArray={PRODUCT_SELECTS}
-          initialData={productDraft}
-          handleSubmit={handleFormSubmit}
-          isOpen={!!productDraft}
-          onClose={() => setProductDraft(null)}
-          mode="create-graph"
+      {addOpen && category && current && (
+        <ProductFormDialog
+          title={`Add Product to ${heading}`}
+          category={category._id}
+          subCategory={current._id}
+          onClose={() => setAddOpen(false)}
+          onSaved={handleProductSaved}
         />
       )}
 

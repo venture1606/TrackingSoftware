@@ -79,9 +79,34 @@ function Product() {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
       });
-      return response.data;
+      return { ok: true, data: response.data.data };
     } catch (error) {
       console.error("Error updating product:", error);
+      const message = error?.response?.data?.message || error.message;
+      dispatch(setMessage({ status: "error", description: "Product was not saved", message }));
+      return { ok: false, message };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Adds photos to a saved product (files: File[])
+  const handleUploadProductImages = async (id, files) => {
+    setLoading(true);
+    try {
+      const formData = new FormData();
+      files.forEach((file) => formData.append("images", file));
+      const response = await axios.post(`${URL}/images/${id}`, formData, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
+      return { ok: true, data: response.data.data };
+    } catch (error) {
+      console.error("Error uploading product images:", error);
+      const message = error?.response?.data?.message || error.message;
+      dispatch(setMessage({ status: "error", description: "Photos were not uploaded", message }));
+      return { ok: false, message };
     } finally {
       setLoading(false);
     }
@@ -142,6 +167,7 @@ function Product() {
     handleGetSingleProduct,
     handleCreateProduct,
     handleUpdateProduct,
+    handleUploadProductImages,
     handleDeleteProduct,
     handleAddGraphData,
     loading,
